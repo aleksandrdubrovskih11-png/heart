@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Я люблю тебя</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08070b}
+body{display:grid;place-items:center}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById('heart');
+  const ctx = canvas.getContext('2d');
+  let w=0,h=0,dpr=1;
+
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2);
+    w=innerWidth; h=innerHeight;
+    canvas.width=Math.round(w*dpr);
+    canvas.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  addEventListener('resize',resize); resize();
+
+  function heartPath(cx,cy,W,H){
+    const p=new Path2D(), L=cx-W/2, R=cx+W/2, T=cy-H/2, B=cy+H/2;
+    p.moveTo(cx,B);
+    p.bezierCurveTo(cx-W*.10,cy+H*.28,L-W*.04,cy-H*.02,L+W*.10,cy-H*.25);
+    p.bezierCurveTo(L+W*.23,T-H*.05,cx-W*.07,T+H*.02,cx,cy-H*.19);
+    p.bezierCurveTo(cx+W*.07,T+H*.02,R-W*.23,T-H*.05,R-W*.10,cy-H*.25);
+    p.bezierCurveTo(R+W*.04,cy-H*.02,cx+W*.10,cy+H*.28,cx,B);
+    p.closePath();
+    return p;
+  }
+
+  function frame(ms){
+    const t=ms/1000;
+    ctx.clearRect(0,0,w,h);
+    const pulse=1+Math.sin(t*1.7)*.012;
+    const W=Math.min(w*.78,h*.78)*pulse;
+    const H=Math.min(h*.76,W*.92);
+    const cx=w/2, cy=h/2+H*.015;
+    const path=heartPath(cx,cy,W,H);
+
+    // Текст движется непрерывными строками внутри силуэта.
+    ctx.save();
+    ctx.clip(path);
+    const fs=Math.max(10,Math.min(15,W/35));
+    const phrase='Я ЛЮБЛЮ ТЕБЯ';
+    ctx.font=`600 ${fs}px Arial, sans-serif`;
+    ctx.textBaseline='middle';
+    const phraseW=ctx.measureText(phrase).width;
+    const gap=fs*.9, step=phraseW+gap, rowH=fs*1.72;
+    const speed=42; // скорость бегущей строки, px/сек
+    const drift=(t*speed)%step;
+    const firstY=cy-H*.49;
+
+    for(let row=0,y=firstY;y<cy+H*.49;row++,y+=rowH){
+      // Соседние строки идут в противоположных направлениях.
+      const direction=row%2===0?1:-1;
+      const offset=direction===1?-drift:drift;
+      const stagger=(row%2)*step*.5;
+      for(let x=cx-W*.62-step;x<cx+W*.62+step;x+=step){
+        const shimmer=.5+.5*Math.sin(t*5.2-row*.55+x*.025);
+        const brightness=.58+.42*shimmer;
+        const alpha=.72+.28*shimmer;
+        const red=255;
+        const green=Math.round(78+105*brightness);
+        const blue=Math.round(130+115*brightness);
+        ctx.fillStyle=`rgba(${red},${green},${blue},${alpha})`;
+        ctx.shadowColor=`rgba(255,75,145,${.12+.55*shimmer})`;
+        ctx.shadowBlur=2+7*shimmer;
+        ctx.fillText(phrase,x+stagger+offset,y);
+      }
+    }
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
